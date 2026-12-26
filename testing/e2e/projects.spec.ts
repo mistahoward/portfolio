@@ -41,6 +41,7 @@ const PROJECTS = [
 		projectType: "personal",
 		githubUrl: "https://github.com/mistahoward/delta-dashboard",
 		liveUrl: "https://example.com/demo",
+		trailerUrl: "https://youtu.be/example",
 		imageUrl: "https://example.com/b.png",
 		technologies: "SiReact, TypeScript, Docker",
 		createdAt: "2025-06-01 09:00:00",
@@ -160,6 +161,17 @@ test.describe("Projects", () => {
 		await expect(featured).toContainText("Featured · Personal");
 		// The other project with an image is older, so it is not the featured card.
 		await expect(page.locator("#projects .project-card").getByRole("heading", { name: "Echo Engine" })).toBeVisible();
+	});
+
+	test("a project with a trailer links to it", async ({ page }) => {
+		await mockProjects(page);
+		await page.setViewportSize(DESKTOP_VIEWPORT);
+		await page.goto("/");
+
+		const link = page.locator("#projects .project-featured").getByRole("link", { name: /Watch trailer/ });
+		await expect(link).toHaveAttribute("href", "https://youtu.be/example");
+		await expect(link).toHaveAttribute("target", "_blank");
+		await expect(page.locator("#projects").getByRole("link", { name: /Watch trailer/ })).toHaveCount(1);
 	});
 
 	test("three cards, three rows and a 'Show all 8 projects' button that reveals the fourth row", async ({ page }) => {

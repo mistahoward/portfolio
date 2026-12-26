@@ -574,6 +574,7 @@ router.post('/api/admin/projects', async (request: Request, env: Env) => {
 			technologies?: string;
 			githubUrl: string;
 			liveUrl?: string;
+			trailerUrl?: string;
 			imageUrl?: string;
 			highlights?: string;
 			featured?: boolean;
@@ -588,6 +589,7 @@ router.post('/api/admin/projects', async (request: Request, env: Env) => {
 			technologies: body.technologies,
 			githubUrl: body.githubUrl,
 			liveUrl: body.liveUrl,
+			trailerUrl: body.trailerUrl,
 			imageUrl: body.imageUrl,
 			highlights: body.highlights,
 			featuredAt: body.featured ? new Date().toISOString() : null,
@@ -619,6 +621,7 @@ router.put('/api/admin/projects/:id', async (request: Request, env: Env, ctx: an
 			technologies?: string;
 			githubUrl: string;
 			liveUrl?: string;
+			trailerUrl?: string;
 			imageUrl?: string;
 			highlights?: string;
 			featured?: boolean;
@@ -641,6 +644,7 @@ router.put('/api/admin/projects/:id', async (request: Request, env: Env, ctx: an
 				technologies: body.technologies,
 				githubUrl: body.githubUrl,
 				liveUrl: body.liveUrl,
+				trailerUrl: body.trailerUrl,
 				imageUrl: body.imageUrl,
 				highlights: body.highlights,
 				featuredAt,

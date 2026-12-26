@@ -112,6 +112,7 @@ export const DataManager = ({ lastFocusTime = 0, initialTab = "projects" }: Data
 					technologies: item.technologies || "",
 					githubUrl: item.githubUrl || "",
 					liveUrl: item.liveUrl || "",
+					trailerUrl: item.trailerUrl || "",
 					imageUrl: item.imageUrl || "",
 					highlights: item.highlights || "",
 					featured: !!item.featuredAt,

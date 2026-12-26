@@ -94,6 +94,19 @@ export const ProjectForm = ({ formData, setFormData, onSubmit, onCancel, editing
 					/>
 				</div>
 			</div>
+			<div className="mb-3">
+				<label className="form-label" htmlFor="project-trailer">
+					Trailer URL <span className="text-muted">(optional)</span>
+				</label>
+				<input
+					id="project-trailer"
+					type="url"
+					className="form-control"
+					value={formData.trailerUrl}
+					onChange={e => setFormData({ ...formData, trailerUrl: (e.target as HTMLInputElement).value })}
+					placeholder="https://youtu.be/..."
+				/>
+			</div>
 			<div className="row">
 				<div className="col-md-6 mb-3">
 					<label className="form-label">

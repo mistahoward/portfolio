@@ -25,7 +25,9 @@ import {
 	SiClaude,
 	SiOllama,
 	SiNodedotjs,
-	SiForgejo
+	SiForgejo,
+	SiBevy,
+	SiBlender
 } from "react-icons/si";
 import {
 	FaRecycle,
@@ -90,7 +92,9 @@ export const iconMap: Record<string, any> = {
 	SiClaude,
 	SiOllama,
 	SiNodedotjs,
-	SiForgejo
+	SiForgejo,
+	SiBevy,
+	SiBlender
 };
 
 export const iconNameToLabel: Record<string, string> = {
@@ -136,7 +140,9 @@ export const iconNameToLabel: Record<string, string> = {
 	SiClaude: "Claude Code",
 	SiOllama: "Ollama",
 	SiNodedotjs: "Node.js",
-	SiForgejo: "Forgejo Actions"
+	SiForgejo: "Forgejo Actions",
+	SiBevy: "Bevy",
+	SiBlender: "Blender"
 };
 
 // Labels without spaces or case ("claudecode", "node.js"), mapped back to their icon keys.

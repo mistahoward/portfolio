@@ -6,6 +6,7 @@ export interface Project {
 	technologies?: string;
 	githubUrl: string;
 	liveUrl?: string;
+	trailerUrl?: string | null;
 	imageUrl?: string;
 	highlights?: string | null;
 	featuredAt?: string | null;
@@ -117,6 +118,7 @@ export type ProjectFormState = {
 	technologies: string;
 	githubUrl: string;
 	liveUrl: string;
+	trailerUrl: string;
 	imageUrl: string;
 	highlights: string;
 	featured: boolean;
