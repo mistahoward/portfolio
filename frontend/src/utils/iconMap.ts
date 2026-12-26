@@ -27,7 +27,9 @@ import {
 	SiNodedotjs,
 	SiForgejo,
 	SiBevy,
-	SiBlender
+	SiBlender,
+	SiSteam,
+	SiFfmpeg
 } from "react-icons/si";
 import {
 	FaRecycle,
@@ -39,11 +41,12 @@ import {
 	FaRust,
 	FaBootstrap,
 	FaTheaterMasks,
-	FaDocker
+	FaDocker,
+	FaBrain
 } from "react-icons/fa";
 import { VscAzureDevops } from "react-icons/vsc";
 import { TbBrandReactNative } from "react-icons/tb";
-import { RiPhpFill } from "react-icons/ri";
+import { RiPhpFill, RiSwordFill, RiBracesFill } from "react-icons/ri";
 import { CgCPlusPlus } from "react-icons/cg";
 import { MdDataArray } from "react-icons/md";
 import { DiMsqlServer } from "react-icons/di";
@@ -94,7 +97,12 @@ export const iconMap: Record<string, any> = {
 	SiNodedotjs,
 	SiForgejo,
 	SiBevy,
-	SiBlender
+	SiBlender,
+	SiSteam,
+	SiFfmpeg,
+	RiSwordFill,
+	RiBracesFill,
+	FaBrain
 };
 
 export const iconNameToLabel: Record<string, string> = {
@@ -142,7 +150,12 @@ export const iconNameToLabel: Record<string, string> = {
 	SiNodedotjs: "Node.js",
 	SiForgejo: "Forgejo Actions",
 	SiBevy: "Bevy",
-	SiBlender: "Blender"
+	SiBlender: "Blender",
+	SiSteam: "Steam Audio",
+	SiFfmpeg: "FFmpeg",
+	RiSwordFill: "Rapier",
+	RiBracesFill: "RON",
+	FaBrain: "Qwen"
 };
 
 // Labels without spaces or case ("claudecode", "node.js"), mapped back to their icon keys.
