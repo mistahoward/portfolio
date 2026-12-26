@@ -22,6 +22,7 @@ export const projects = sqliteTable('Projects', {
 	technologies: text('technologies'), // JSON array of technologies
 	githubUrl: text('github_url').notNull(),
 	liveUrl: text('live_url'),
+	trailerUrl: text('trailer_url'), // Link to a video trailer, such as YouTube
 	imageUrl: text('image_url'),
 	highlights: text('highlights'), // Up to 3 results, one per line: "90% | performance increase"
 	featuredAt: text('featured_at'), // ISO time this project was picked as the featured card; null means not picked

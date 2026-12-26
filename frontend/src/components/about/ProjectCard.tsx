@@ -99,6 +99,9 @@ export const ProjectCard = ({ project, expanded, onToggle, className = "", inRow
 				<div className="project-meta">
 					<ProjectBadges githubUrl={project.githubUrl} nugetPackageId={project.nugetPackageId} />
 					{project.githubUrl && <ExternalLink href={project.githubUrl} label="GitHub" projectName={project.name} />}
+					{project.trailerUrl && (
+						<ExternalLink href={project.trailerUrl} label="Watch trailer" projectName={project.name} />
+					)}
 					{project.liveUrl && <ExternalLink href={project.liveUrl} label="Live demo" projectName={project.name} />}
 				</div>
 			</div>

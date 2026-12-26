@@ -5,6 +5,7 @@ export const getInitialProjectForm = () => ({
 	technologies: "",
 	githubUrl: "",
 	liveUrl: "",
+	trailerUrl: "",
 	imageUrl: "",
 	highlights: "",
 	featured: false,

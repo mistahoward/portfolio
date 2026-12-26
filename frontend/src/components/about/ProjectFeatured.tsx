@@ -123,6 +123,17 @@ export const ProjectFeatured = ({ project }: ProjectFeaturedProps) => {
 							<span className="visually-hidden">: {project.name}, opens in a new tab</span>
 						</a>
 					)}
+					{project.trailerUrl && (
+						<a
+							href={project.trailerUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							className={`project-featured-link project-featured-link--${project.liveUrl ? "outline" : "primary"}`}
+						>
+							Watch trailer
+							<span className="visually-hidden">: {project.name}, opens in a new tab</span>
+						</a>
+					)}
 					{project.githubUrl && (
 						<a
 							href={project.githubUrl}
