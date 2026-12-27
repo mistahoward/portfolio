@@ -15,7 +15,7 @@ Jay's portfolio site: a Preact frontend and a Cloudflare Worker backend, with ev
 | `frontend/src/components/PetDex.tsx` | The Pet Dex, a handheld-style device: the screen, pages and grid are in `petdex/`, field parsing in `utils/petdex.ts`, the optional bleeps in `utils/usePetDexSound.ts`, and the styles in `styles/_petdex.scss` (classes prefixed `pd-`). |
 | `frontend/src/components/admin/` | The admin panel: `AdminPanel.tsx`, one form per content type in `forms/`, and the lists in `managers/`. |
 | `frontend/src/utils/iconMap.ts` | The technology icons and their labels, used by projects and experience. |
-| `frontend/public/` | Served as-is: `resume.pdf`, `portrait.jpg`, the project card images in `projects/`, the hosted email signature in `email/`, and the favicons. Jay's resume-sync Apps Script commits `resume.pdf` to `main` by itself whenever his resume Google Doc changes, so never replace it by hand. |
+| `frontend/public/` | Served as-is: `resume.pdf`, `portrait.jpg`, the project card images in `projects/`, pictures from Long Haul for links and blog posts in `long-haul/`, the hosted email signature in `email/`, and the favicons. Jay's resume-sync Apps Script commits `resume.pdf` to `main` by itself whenever his resume Google Doc changes, so never replace it by hand. |
 | `backend/src/index.ts` | The Worker. `routes/public.ts` is what the site reads, `routes/admin.ts` is the admin panel's create, update and delete routes, and `routes/comments.ts` is blog comments. |
 | `backend/src/schema.ts` | Every table, in Drizzle. |
 | `backend/migrations/` | D1 migrations. |
