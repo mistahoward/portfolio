@@ -1,5 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
-import { MAX_ADDITIONAL_PHOTOS, parsePhotos, readPhotosInput, withPhotos } from "@backend/utils/petPhotos";
+import { MAX_ADDITIONAL_PHOTOS, parsePhotos, photoKeys, readPhotosInput, withPhotos } from "@backend/utils/petPhotos";
 
 const A = "https://images.example.test/a.jpg";
 const B = "http://images.example.test/b.jpg";
@@ -62,5 +62,15 @@ describe("Pet photos in a create or update request", () => {
 		const result = readPhotosInput(input);
 		expect(result.error).toBeTruthy();
 		expect(result.value).toBeUndefined();
+	});
+});
+
+describe("Bucket names for an upload", () => {
+	it("pairs a photo with its thumbnail by name", () => {
+		expect(photoKeys("pet-1-abc", "jpg", true)).toEqual({ photo: "pet-1-abc.full.jpg", thumb: "pet-1-abc.thumb.jpg" });
+	});
+
+	it("keeps the old name for a photo sent without one", () => {
+		expect(photoKeys("pet-1-abc", "png", false)).toEqual({ photo: "pet-1-abc.png", thumb: null });
 	});
 });

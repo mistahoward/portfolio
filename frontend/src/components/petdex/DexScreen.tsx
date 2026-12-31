@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { FaPaw } from "react-icons/fa";
 import { Pet } from "../../types/pet-manager.types";
-import { formatDexNumber } from "../../utils/petdex";
+import { formatDexNumber, photoThumb } from "../../utils/petdex";
 
 interface DexScreenProps {
 	pet: Pet | null;
 	isMemorial: boolean;
 	showPhoto: boolean;
 	onTogglePhoto: () => void;
+	/** The text on the button that switches between sprite and photos. */
+	snapLabel: string;
 	/** The pet's photos, main one first. */
 	photos: string[];
 	photoIndex: number;
 	onStepPhoto: (direction: number) => void;
+	onPickPhoto: (index: number) => void;
 	/** Read to screen readers after a photo change. */
 	photoNews: string;
 	/** Bump to replay the screen wipe (category change). */
@@ -31,9 +34,11 @@ export const DexScreen = ({
 	isMemorial,
 	showPhoto,
 	onTogglePhoto,
+	snapLabel,
 	photos,
 	photoIndex,
 	onStepPhoto,
+	onPickPhoto,
 	photoNews,
 	wipeKey,
 	snapKey,
@@ -54,6 +59,23 @@ export const DexScreen = ({
 	useEffect(() => {
 		if (showPhoto && nextPhoto && photoState !== "loading") new Image().src = nextPhoto;
 	}, [showPhoto, nextPhoto, photoState]);
+
+	const strip = useRef<HTMLDivElement>(null);
+
+	// Keep the shown photo's thumbnail in view, and focus on it when stepping with the arrow keys.
+	useEffect(() => {
+		const row = strip.current;
+		const thumb = row?.querySelector<HTMLButtonElement>("[aria-current]");
+		if (!row || !thumb) {
+			if (row) row.scrollLeft = 0;
+			return;
+		}
+		const r = row.getBoundingClientRect();
+		const t = thumb.getBoundingClientRect();
+		if (t.left < r.left) row.scrollLeft -= r.left - t.left + 6;
+		else if (t.right > r.right) row.scrollLeft += t.right - r.right + 6;
+		if (row.contains(document.activeElement) && document.activeElement !== thumb) thumb.focus({ preventScroll: true });
+	}, [pet?.id, showPhoto, photoIndex]);
 
 	const endSwipe = (event: PointerEvent) => {
 		const start = swipeStart.current;
@@ -81,10 +103,11 @@ export const DexScreen = ({
 					onClick={onTogglePhoto}
 					disabled={!showPhoto && !photos.length}
 				>
-					{showPhoto ? "Sprite" : "Photo"}
+					{snapLabel}
+					{!showPhoto && several && <span className="pd-snap-count">{photos.length}</span>}
 				</button>
 			</div>
-			<div className={`pd-lcd${showPhoto ? " is-photo" : ""}`}>
+			<div className={`pd-lcd${showPhoto ? " is-photo" : ""}${several ? " has-strip" : ""}`}>
 				{wipeKey > 0 && <span key={`wipe-${wipeKey}`} className="pd-wipe" aria-hidden="true" />}
 				{snapKey > 0 && <span key={`snap-${snapKey}`} className="pd-flash" aria-hidden="true" />}
 				{pet ? (
@@ -130,17 +153,9 @@ export const DexScreen = ({
 									)}
 								</div>
 								{several && (
-									<div className="pd-photo-nav" role="group" aria-label="Photos">
-										<button type="button" aria-label="Previous photo" onClick={() => onStepPhoto(-1)}>
-											◀
-										</button>
-										<span aria-hidden="true">
-											{photoIndex + 1}/{photos.length}
-										</span>
-										<button type="button" aria-label="Next photo" onClick={() => onStepPhoto(1)}>
-											▶
-										</button>
-									</div>
+									<span className="pd-photo-count" aria-hidden="true">
+										{photoIndex + 1}/{photos.length}
+									</span>
 								)}
 							</div>
 						)}
@@ -150,6 +165,36 @@ export const DexScreen = ({
 							</h3>
 							<p className="pd-nick">{pet.nickname ? `“${pet.nickname}”` : ""}</p>
 						</div>
+						{several && (
+							<div className="pd-strip" ref={strip} role="group" aria-label={`Photos of ${pet.name}`}>
+								{photos.map((url, index) => {
+									const thumb = photoThumb(url);
+									return (
+										<button
+											key={url}
+											type="button"
+											className="pd-thumb"
+											aria-label={`Photo ${index + 1} of ${photos.length}`}
+											aria-current={showPhoto && index === photoIndex ? "true" : undefined}
+											onClick={() => onPickPhoto(index)}
+										>
+											{/* The number stays if there's no thumbnail: the full photo only loads when asked for. */}
+											<span aria-hidden="true">{index + 1}</span>
+											{thumb && (
+												<img
+													src={thumb}
+													alt=""
+													loading="lazy"
+													decoding="async"
+													draggable={false}
+													onError={event => (event.currentTarget.hidden = true)}
+												/>
+											)}
+										</button>
+									);
+								})}
+							</div>
+						)}
 						<div className="pd-lcd-bottom">
 							<span>
 								{isMemorial ? "Max Lv." : "Lv."} {pet.age ?? "??"}

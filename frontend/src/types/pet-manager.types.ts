@@ -60,6 +60,8 @@ export interface PetPhoto {
 	url: string | null;
 	/** A new photo still to be uploaded. */
 	file: File | null;
+	/** The new photo's thumbnail, uploaded with it. */
+	thumb?: File | null;
 	/** The picked file's name, for messages. */
 	name: string;
 	failed?: boolean;

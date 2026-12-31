@@ -5,7 +5,7 @@ import { ManagerLayout } from "../shared/ManagerLayout";
 import { PetForm } from "../forms/PetForm";
 import { MAX_PHOTOS } from "../forms/PetPhotosField";
 import { apiRequestWithFormData } from "../../../utils/api";
-import { preparePhoto } from "../../../utils/image";
+import { makeThumbnail, preparePhoto } from "../../../utils/image";
 import { petPhotos } from "../../../utils/petdex";
 
 export const PetManager = () => {
@@ -168,10 +168,11 @@ export const PetManager = () => {
 		for (const file of files.slice(0, room)) {
 			try {
 				const prepared = await preparePhoto(file);
+				const thumb = await makeThumbnail(prepared);
 				if (version !== formVersion.current) return;
 				const src = URL.createObjectURL(prepared);
 				previews.current.push(src);
-				const photo = { key: `photo-${++photoKey.current}`, src, url: null, file: prepared, name: file.name };
+				const photo = { key: `photo-${++photoKey.current}`, src, url: null, file: prepared, thumb, name: file.name };
 				setPhotos(current => [...current, photo]);
 			} catch (err) {
 				console.warn("Couldn't prepare a photo", err);
@@ -204,11 +205,12 @@ export const PetManager = () => {
 		setIconPreview("");
 	};
 
-	const uploadImage = async (file: File | null): Promise<string | null> => {
+	const uploadImage = async (file: File | null, thumb?: File | null): Promise<string | null> => {
 		if (!file) return null;
 		try {
 			const formData = new FormData();
 			formData.append("image", file);
+			if (thumb) formData.append("thumb", thumb);
 			const response = await apiRequestWithFormData("/api/admin/pets/upload-image", formData);
 			if (response.ok) {
 				const data = await response.json();
@@ -225,7 +227,7 @@ export const PetManager = () => {
 	const uploadPhotos = async (version: number): Promise<string[] | null> => {
 		const done: PetPhoto[] = [];
 		for (const photo of photos) {
-			const url = photo.url ?? (await uploadImage(photo.file));
+			const url = photo.url ?? (await uploadImage(photo.file, photo.thumb));
 			if (version !== formVersion.current) return null;
 			done.push(url ? { ...photo, url, file: null, failed: false } : { ...photo, failed: true });
 		}

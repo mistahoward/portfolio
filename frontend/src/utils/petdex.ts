@@ -36,6 +36,12 @@ export const petPhotos = (pet?: Pet | null): string[] => {
 	return [...new Set(all.filter((url): url is string => typeof url === "string" && url.trim() !== ""))];
 };
 
+/**
+ * A photo uploaded with a thumbnail is named `<name>.full.jpg`, with the thumbnail beside it as
+ * `<name>.thumb.jpg`. Returns null for a photo that has none.
+ */
+export const photoThumb = (url: string) => (url.endsWith(".full.jpg") ? url.replace(/\.full\.jpg$/, ".thumb.jpg") : null);
+
 export const isInCategory = (pet: Pet, category: DexCategory) =>
 	category === "memorial" ? !!pet.isMemorial : !pet.isMemorial && pet.species === (category === "canine" ? "dog" : "cat");
 

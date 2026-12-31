@@ -6,6 +6,28 @@ export const PHOTO_QUALITY = 0.82;
 const canvasToBlob = (canvas: HTMLCanvasElement, type: string, quality: number) =>
 	new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality));
 
+/** Side, in pixels, of a photo's square thumbnail: 44px on the Pet Dex, at 3x. */
+export const THUMB_EDGE = 132;
+
+/** A small square JPEG of the middle of a prepared photo, uploaded beside it. */
+export const makeThumbnail = async (photo: File): Promise<File> => {
+	const bitmap = await createImageBitmap(photo);
+	try {
+		const side = Math.min(bitmap.width, bitmap.height);
+		const canvas = document.createElement("canvas");
+		canvas.width = canvas.height = THUMB_EDGE;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) throw new Error("No canvas to make the thumbnail with");
+		ctx.imageSmoothingQuality = "high";
+		ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, THUMB_EDGE, THUMB_EDGE);
+		const blob = await canvasToBlob(canvas, "image/jpeg", PHOTO_QUALITY);
+		if (!blob) throw new Error("Couldn't make the thumbnail");
+		return new File([blob], "thumb.jpg", { type: "image/jpeg" });
+	} finally {
+		bitmap.close();
+	}
+};
+
 /**
  * Prepares a photo for upload: always re-encoded as JPEG, which drops its EXIF metadata (location
  * included), at most PHOTO_MAX_EDGE px on its longest side. Phone photos keep their rotation.

@@ -27,7 +27,12 @@ import {
 	errorResponse,
 	successResponse,
 } from '../middleware/auth';
-import { readPhotosInput, withPhotos } from '../utils/petPhotos';
+import {
+	MAX_THUMB_BYTES,
+	photoKeys,
+	readPhotosInput,
+	withPhotos,
+} from '../utils/petPhotos';
 
 interface Env {
 	DB: D1Database;
@@ -521,11 +526,18 @@ router.post('/api/admin/pets/upload-image', async (request: Request, env: Env) =
 			return errorResponse('File too large. Maximum size is 10MB.', env, 400, request);
 		}
 
+		// An optional small copy of a JPEG photo, shown in the Pet Dex's thumbnail row
+		const thumb = formData.get('thumb') as unknown as File | null;
+		if (thumb && (thumb.type !== 'image/jpeg' || file.type !== 'image/jpeg' || thumb.size > MAX_THUMB_BYTES)) {
+			return errorResponse('A thumbnail must be a JPEG under 100KB, sent with a JPEG photo.', env, 400, request);
+		}
+
 		// Generate unique filename
 		const timestamp = Date.now();
 		const extension = file.name.split('.').pop() || 'jpg';
 		// The random part keeps files uploaded in the same millisecond from overwriting each other
-		const filename = `pet-${timestamp}-${crypto.randomUUID().slice(0, 8)}.${extension}`;
+		const keys = photoKeys(`pet-${timestamp}-${crypto.randomUUID().slice(0, 8)}`, extension, !!thumb);
+		const filename = keys.photo;
 		console.log('[ADMIN] Generated filename:', filename);
 
 		// Upload to R2
@@ -533,6 +545,11 @@ router.post('/api/admin/pets/upload-image', async (request: Request, env: Env) =
 		console.log('[ADMIN] env.PET_IMAGES defined:', !!env.PET_IMAGES);
 		console.log('[ADMIN] env.R2_DOMAIN:', env.R2_DOMAIN);
 		try {
+			// The thumbnail goes first, so a stored photo never points at one that isn't there.
+			if (thumb && keys.thumb) {
+				const httpMetadata = { contentType: thumb.type };
+				await env.PET_IMAGES.put(keys.thumb, thumb.stream(), { httpMetadata });
+			}
 			const result = await env.PET_IMAGES.put(filename, file.stream(), {
 				httpMetadata: {
 					contentType: file.type,

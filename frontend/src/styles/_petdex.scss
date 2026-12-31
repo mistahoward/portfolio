@@ -135,6 +135,14 @@
 	&:disabled {
 		cursor: default;
 	}
+
+	// A 44px touch target on phones, where the lens is drawn smaller.
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -9px;
+		border-radius: 50%;
+	}
 }
 
 .pd-lens-glow {
@@ -330,12 +338,19 @@
 }
 
 .pd-snap {
+	position: relative;
+	z-index: 1;
 	grid-column: 3;
 	justify-self: end;
-	padding: 5px 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	padding: 0 14px;
 	font-family: var(--pd-font-px);
-	font-size: 11px;
+	font-size: 13px;
 	line-height: 1;
+	white-space: nowrap;
 	background: #2f2a26;
 	color: #ece7dc;
 	border: 0;
@@ -359,15 +374,37 @@
 	.pd-device &:focus-visible {
 		outline-color: var(--pd-lens);
 	}
+
+	// A 44px touch target around the small pill.
+	&::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: -4px;
+		right: -4px;
+		height: 44px;
+		translate: 0 -50%;
+	}
+}
+
+.pd-snap-count {
+	margin-right: -7px;
+	padding: 4px 8px;
+	border-radius: 999px;
+	background: var(--pd-btn);
+	color: var(--pd-btn-ink);
 }
 
 .pd-lcd {
+	// The thumbnail row. A pet with one photo has none, and the room goes to the sprite or the photo.
+	--pd-strip-h: 64px;
+
 	flex: 1;
 	position: relative;
 	overflow: hidden;
 	display: grid;
-	grid-template-areas: "top" "sprite" "plate" "bottom";
-	grid-template-rows: auto 1fr auto auto;
+	grid-template-areas: "top" "sprite" "plate" "strip" "bottom";
+	grid-template-rows: auto 1fr auto auto auto;
 	gap: 6px;
 	min-height: 330px;
 	padding: 12px 14px;
@@ -445,6 +482,11 @@
 	place-items: center;
 }
 
+// With no thumbnail row, the sprite gets its height, so the screen doesn't jump between pets.
+.pd-lcd:not(.has-strip) .pd-sprite-wrap {
+	min-height: calc(183px + var(--pd-strip-h));
+}
+
 .pd-sprite-box {
 	--pd-halo-h: 14px;
 
@@ -507,6 +549,7 @@
 
 .pd-photo {
 	grid-area: sprite;
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
@@ -540,46 +583,78 @@
 	user-select: none;
 }
 
-// Inside the photo's box, so the screen is the same size whether a pet has one photo or several.
-.pd-photo-nav {
+.pd-photo-count {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	padding: 4px 8px;
+	border-radius: 999px;
+	background: var(--pd-lcd-ink);
+	color: var(--pd-lcd);
+	font-family: var(--pd-font-px);
+	font-size: 12px;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+// The pet's photos as thumbnails, on the sprite view and the photo view. More than fit scroll sideways.
+.pd-strip {
+	grid-area: strip;
 	display: flex;
-	justify-content: center;
-	align-items: center;
-	gap: 12px;
-	padding: 0 6px 6px;
+	justify-content: safe center;
+	gap: 8px;
+	min-width: 0;
+	min-height: var(--pd-strip-h);
+	padding: 6px 6px 14px;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: thin;
+	scrollbar-color: var(--pd-lcd-ink-2) transparent;
+}
+
+.pd-thumb {
+	position: relative;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 0;
 	font-family: var(--pd-font-px);
 	font-size: 13px;
+	color: var(--pd-lcd-ink);
+	background: transparent;
+	border: 1px solid var(--pd-lcd-ink);
+	border-radius: 6px;
+	cursor: pointer;
 
-	span {
-		min-width: 5ch;
-		text-align: center;
-		font-variant-numeric: tabular-nums;
+	img {
+		position: absolute;
+		inset: 1px;
+		width: calc(100% - 2px);
+		height: calc(100% - 2px);
+		object-fit: cover;
+		border-radius: 3px;
 	}
 
-	button {
-		flex: none;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		font-size: 13px;
-		line-height: 1;
-		background: var(--pd-lcd-ink);
-		color: var(--pd-lcd);
-		border: 0;
-		border-radius: 8px;
-		cursor: pointer;
+	// The selected one: a thicker frame and a pointer underneath, drawn on the screen's own color so it
+	// reads whatever the photo looks like.
+	&[aria-current="true"] {
+		border-width: 3px;
 
-		&:hover {
-			filter: brightness(1.25);
+		&::after {
+			content: "";
+			position: absolute;
+			top: calc(100% + 8px);
+			left: 50%;
+			translate: -50% 0;
+			border-inline: 8px solid transparent;
+			border-bottom: 9px solid var(--pd-lcd-ink);
 		}
+	}
 
-		&:active {
-			transform: translateY(1px);
-		}
-
-		.pd-device &:focus-visible {
-			outline-color: var(--pd-lcd-ink);
-		}
+	.pd-device &:focus-visible {
+		outline-color: var(--pd-lcd-ink);
+		outline-offset: 1px;
 	}
 }
 
@@ -716,9 +791,10 @@
 
 .pd-hint {
 	font-family: var(--pd-font-px);
-	font-size: 11px;
+	font-size: 13px;
 	line-height: 1.6;
-	color: var(--pd-on-shell);
+	// A touch lighter than --pd-on-shell, which is just under 4.5:1 on the red shell.
+	color: color-mix(in srgb, var(--pd-on-shell), #fff 50%);
 	text-align: center;
 }
 
@@ -1110,19 +1186,20 @@
 
 	.pd-lcd {
 		min-height: 0;
-		grid-template-areas: "top top" "sprite plate" "bottom bottom";
+		grid-template-areas: "top top" "sprite plate" "strip strip" "bottom bottom";
 		grid-template-columns: auto minmax(0, 1fr);
-		grid-template-rows: auto auto auto;
+		grid-template-rows: auto auto auto auto;
 		align-items: center;
 		column-gap: 12px;
 		padding: 10px;
 
 		&.is-photo {
-			grid-template-areas: "top top" "sprite sprite" "plate plate" "bottom bottom";
+			grid-template-areas: "top top" "sprite sprite" "plate plate" "strip strip" "bottom bottom";
 		}
 	}
 
-	.pd-photo {
+	.pd-photo-frame {
+		flex: none;
 		aspect-ratio: 4 / 5;
 	}
 
@@ -1136,6 +1213,17 @@
 
 		width: 112px;
 		height: 112px;
+	}
+
+	// No thumbnail row: the sprite or the photo takes its room, so the screen stays the same size.
+	.pd-lcd:not(.has-strip) {
+		.pd-sprite-wrap {
+			min-height: calc(126px + var(--pd-strip-h));
+		}
+
+		.pd-photo {
+			padding-block: calc(var(--pd-strip-h) / 2);
+		}
 	}
 
 	.pd-halo {
@@ -1217,6 +1305,10 @@
 	.pd-sprite-box {
 		width: 96px;
 		height: 96px;
+	}
+
+	.pd-lcd:not(.has-strip) .pd-sprite-wrap {
+		min-height: calc(110px + var(--pd-strip-h));
 	}
 
 	.pd-facts {

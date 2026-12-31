@@ -4,6 +4,17 @@
 export const MAX_ADDITIONAL_PHOTOS = 12;
 const MAX_URL_LENGTH = 2048;
 
+export const MAX_THUMB_BYTES = 100 * 1024;
+
+/**
+ * The bucket names for an uploaded photo. One sent with a thumbnail is `<base>.full.jpg`, with the
+ * thumbnail at `<base>.thumb.jpg`: the site works out the thumbnail's address from that name.
+ */
+export const photoKeys = (base: string, extension: string, hasThumb: boolean) => {
+	if (hasThumb) return { photo: `${base}.full.jpg`, thumb: `${base}.thumb.jpg` };
+	return { photo: `${base}.${extension}`, thumb: null };
+};
+
 const isPhotoUrl = (value: unknown): value is string => {
 	if (typeof value !== 'string' || value.length > MAX_URL_LENGTH) return false;
 	try {

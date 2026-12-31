@@ -90,6 +90,10 @@ export const PetDex = () => {
 	const isMemorial = category === "memorial";
 	const photos = petPhotos(current);
 	const shownPhoto = Math.min(photoIndex, Math.max(0, photos.length - 1));
+	// While several photos are showing, left and right go through them instead of turning the page.
+	const flipping = showPhoto && photos.length > 1;
+	// What the button on the screen says, which the key hint repeats.
+	const snapLabel = showPhoto ? "Sprite" : photos.length > 1 ? "Photos" : "Photo";
 
 	const play = (sound: DexSound, soft = isMemorial) => playSound(sound, soft);
 
@@ -120,23 +124,35 @@ export const PetDex = () => {
 	// The photo controls go away with their pet or photo. If one has focus, move it to the Photo button
 	// first, so the keyboard keeps working.
 	const leavePhotoControls = () => {
-		if (!document.activeElement?.closest(".pd-photo")) return;
+		if (!document.activeElement?.closest(".pd-photo, .pd-strip")) return;
 		device.current?.querySelector<HTMLButtonElement>(".pd-snap")?.focus();
 	};
 
-	const stepPhoto = (direction: number) => {
-		if (!current || photos.length < 2) return;
-		const next = (shownPhoto + direction + photos.length) % photos.length;
-		play("move");
-		setPhotoIndex(next);
-		setPhotoNews(`${current.name}, photo ${next + 1} of ${photos.length}`);
+	// Shows one photo, turning the screen from the sprite to the photos first if needed.
+	const pickPhoto = (index: number) => {
+		if (!current || (showPhoto && index === shownPhoto)) return;
+		play(showPhoto ? "move" : "photo");
+		if (!showPhoto) {
+			setShowPhoto(true);
+			setFlashKey(key => key + 1);
+			setSnapKey(key => key + 1);
+		}
+		setPhotoIndex(index);
+		setPhotoNews(`${current.name}, photo ${index + 1} of ${photos.length}`);
 		nudgeSound();
+	};
+
+	const stepPhoto = (direction: number) => {
+		if (photos.length < 2) return;
+		pickPhoto((shownPhoto + direction + photos.length) % photos.length);
 	};
 
 	const selectPet = (id: number, sound: DexSound) => {
 		if (id === current?.id) return;
 		play(sound);
-		if (petPhotos(list.find(pet => pet.id === id)).length < 2) leavePhotoControls();
+		// The thumbnails are the old pet's, and the arrows may be about to go.
+		if (petPhotos(list.find(pet => pet.id === id)).length < 2 || document.activeElement?.closest(".pd-strip"))
+			leavePhotoControls();
 		setSelectedId(id);
 		firstPhoto();
 		setFlashKey(key => key + 1);
@@ -199,8 +215,8 @@ export const PetDex = () => {
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (event.altKey || event.ctrlKey || event.metaKey) return;
 		const target = event.target as HTMLElement;
-		// On the photo controls, left and right go through the photos; everywhere else they turn the page.
-		const onPhotos = !!target.closest(".pd-photo");
+		// The page tabs keep their own arrows.
+		const onPhotos = (flipping && !target.closest(".pd-tabs")) || (photos.length > 1 && !!target.closest(".pd-strip"));
 		if (event.key === "ArrowUp") step(-1);
 		else if (event.key === "ArrowDown") step(1);
 		else if (event.key === "ArrowLeft" && onPhotos) stepPhoto(-1);
@@ -269,9 +285,11 @@ export const PetDex = () => {
 									isMemorial={isMemorial}
 									showPhoto={showPhoto}
 									onTogglePhoto={togglePhoto}
+									snapLabel={snapLabel}
 									photos={photos}
 									photoIndex={shownPhoto}
 									onStepPhoto={stepPhoto}
+									onPickPhoto={pickPhoto}
 									photoNews={photoNews}
 									wipeKey={wipeKey}
 									snapKey={snapKey}
@@ -284,8 +302,8 @@ export const PetDex = () => {
 										<button
 											type="button"
 											className="pd-dpad-left"
-											aria-label="Previous page"
-											onClick={() => turnPage(-1, false)}
+											aria-label={flipping ? "Previous photo" : "Previous page"}
+											onClick={() => (flipping ? stepPhoto(-1) : turnPage(-1, false))}
 										>
 											◀
 										</button>
@@ -293,8 +311,8 @@ export const PetDex = () => {
 										<button
 											type="button"
 											className="pd-dpad-right"
-											aria-label="Next page"
-											onClick={() => turnPage(1, false)}
+											aria-label={flipping ? "Next photo" : "Next page"}
+											onClick={() => (flipping ? stepPhoto(1) : turnPage(1, false))}
 										>
 											▶
 										</button>
@@ -303,9 +321,9 @@ export const PetDex = () => {
 										</button>
 									</div>
 									<p className="pd-hint">
-										▲▼ pet · ◀▶ page
+										▲▼ pet · ◀▶ {flipping ? "photo" : "page"}
 										<br />
-										Lens or P: photo
+										{snapLabel} button, lens or P
 									</p>
 									<div className="pd-grille" aria-hidden="true">
 										<i />
