@@ -323,7 +323,7 @@ export const PetDex = () => {
 									<p className="pd-hint">
 										▲▼ pet · ◀▶ {flipping ? "photo" : "page"}
 										<br />
-										{snapLabel} button, lens or P
+										{snapLabel} button, <span className="text-nowrap">blue lens or P</span>
 									</p>
 									<div className="pd-grille" aria-hidden="true">
 										<i />

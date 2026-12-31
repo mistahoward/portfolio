@@ -685,7 +685,7 @@
 
 	font-family: var(--pd-font-px);
 	font-weight: 700;
-	font-size: min(var(--pd-name-max), calc(100cqi / (var(--pd-len, 8) * 0.78)));
+	font-size: min(var(--pd-name-max), calc(100cqi / (var(--pd-len, 8) * 0.95)));
 	line-height: 1.15;
 	color: inherit;
 	white-space: nowrap;
@@ -698,9 +698,7 @@
 	font-style: italic;
 	font-size: 14px;
 	color: var(--pd-lcd-ink-2);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 }
 
 .pd-lcd-bottom {
@@ -1239,11 +1237,14 @@
 		--pd-name-max: 22px;
 	}
 
-	.pd-lcd-bottom span:last-child {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	.pd-lcd-bottom {
+		min-height: calc(2.8em + 10px);
+		line-height: 1.4;
+
+		span:last-child {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
 	}
 
 	.pd-controls {
@@ -1318,6 +1319,55 @@
 	.pd-bar {
 		grid-template-columns: 64px minmax(0, 1fr) 28px;
 		gap: 8px;
+	}
+}
+
+// Small phones: the name goes under the sprite to get the full width, and the chrome gets thinner so five
+// thumbnails fit side by side.
+@container (max-width: 330px) {
+	.pd-device {
+		padding: 6px;
+	}
+
+	.pd-bezel {
+		padding-inline: 6px;
+	}
+
+	.pd-lcd {
+		grid-template-areas: "top top" "sprite sprite" "plate plate" "strip strip" "bottom bottom";
+	}
+
+	.pd-plate {
+		text-align: center;
+	}
+
+	// No thumbnails: the spare room goes half above the sprite and half below the name.
+	.pd-lcd:not(.has-strip):not(.is-photo) {
+		.pd-sprite-wrap {
+			min-height: calc(110px + var(--pd-strip-h) / 2);
+		}
+
+		.pd-plate {
+			padding-bottom: calc(var(--pd-strip-h) / 2);
+		}
+	}
+
+	.pd-strip {
+		gap: 3px;
+		margin-inline: -10px;
+		padding-inline: 2px;
+
+		// With more than five, wider gaps leave part of the next one showing, so it's clear the row scrolls.
+		&:has(> :nth-child(6)) {
+			gap: 10px;
+		}
+	}
+}
+
+// Too narrow for the two red dots beside the Photos button.
+@container (max-width: 300px) {
+	.pd-bezel-dots {
+		display: none;
 	}
 }
 

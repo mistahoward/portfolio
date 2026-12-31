@@ -184,3 +184,90 @@ test.describe("Pet Dex photos", () => {
 		});
 	}
 });
+
+/** How far from its middle a control still takes the tap, side to side and top to bottom. */
+const hitArea = (target: Locator) =>
+	target.evaluate(el => {
+		el.scrollIntoView({ block: "center", behavior: "instant" });
+		const box = el.getBoundingClientRect();
+		const reach = (dx: number, dy: number) => {
+			let d = 0;
+			const x = box.x + box.width / 2;
+			const y = box.y + box.height / 2;
+			while (d < 80 && el.contains(document.elementFromPoint(x + dx * (d + 0.5), y + dy * (d + 0.5)))) d += 0.5;
+			return d;
+		};
+		return { width: reach(-1, 0) + reach(1, 0), height: reach(0, -1) + reach(0, 1) };
+	});
+
+test.describe("Pet Dex on small phones", () => {
+	// Long names made of wide letters, with a nickname and breed that need more than one line.
+	const LONG = ["Wimbledown", "Mumbleton", "Wombat"].map((name, i) => ({
+		...makePet(i + 1, name, many("quint", 5)),
+		nickname: "Sir Wobbles of the Long Hallway",
+		breed: "Domestic Longhair (Extremely Fluffy Variety)",
+	}));
+
+	const openPhone = async (page: Page, width: number, pets: object[]) => {
+		await openDex(page, { width });
+		await page.route(/\/api\/pets(\?.*)?$/, route => route.fulfill({ json: pets }));
+		await page.reload();
+		await page.locator(".pd-device").scrollIntoViewIfNeeded();
+		await page.addStyleTag({ content: "nav { visibility: hidden !important; }" });
+		await page.evaluate(() => document.fonts.ready);
+	};
+
+	for (const width of [320, 360, 390]) {
+		test(`names, nicknames and breeds are never cut off at ${width}px`, async ({ page }) => {
+			await openPhone(page, width, LONG);
+			for (const { name } of LONG) {
+				await pick(page, name);
+				await expect(dex(page).locator(".pd-name")).toHaveText(name);
+				for (const selector of [".pd-name", ".pd-nick", ".pd-lcd-bottom span:last-child"]) {
+					const cut = await dex(page)
+						.locator(selector)
+						.evaluate(el => el.scrollWidth > el.clientWidth || getComputedStyle(el).textOverflow === "ellipsis");
+					expect(cut, `${name} ${selector}`).toBe(false);
+				}
+			}
+		});
+
+		test(`the dots never sit under the Photos button at ${width}px`, async ({ page }) => {
+			await openPhone(page, width, LONG);
+			const dots = dex(page).locator(".pd-bezel-dots");
+			if (width === 320) await expect(dots).toBeHidden();
+			else {
+				const [left, button] = [(await dots.boundingBox())!, (await snap(page).boundingBox())!];
+				expect(left.x + left.width).toBeLessThan(button.x);
+			}
+		});
+	}
+
+	for (const width of [320, 390]) {
+		test(`the screen button and the lens take a tap over 44px at ${width}px`, async ({ page }) => {
+			await openPhone(page, width, PETS);
+			const lens = dex(page).locator(".pd-lens");
+			// "Photo", "Photos 5" and "Sprite" are different widths.
+			for (const [name, label] of [["Solo", "Photo"], ["Quint", "Photos5"], ["Quint", "Sprite"]]) {
+				await pick(page, name);
+				if (label === "Sprite") await snap(page).click();
+				await expect(snap(page)).toHaveText(label);
+				for (const target of [snap(page), lens]) {
+					const { width: across, height: down } = await hitArea(target);
+					expect(Math.min(across, down), label).toBeGreaterThanOrEqual(44);
+				}
+			}
+		});
+	}
+
+	test("five thumbnails fit side by side at 320px; more leave one part showing", async ({ page }) => {
+		await openPhone(page, 320, PETS);
+		await pick(page, "Quint");
+		expect(await strip(page).evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+		await pick(page, "Heap");
+		const edge = (await strip(page).boundingBox())!;
+		const boxes = await Promise.all((await strip(page).getByRole("button").all()).map(button => button.boundingBox()));
+		const cut = boxes.filter(box => box!.x < edge.x + edge.width - 8 && box!.x + box!.width > edge.x + edge.width + 8);
+		expect(cut).toHaveLength(1);
+	});
+});
