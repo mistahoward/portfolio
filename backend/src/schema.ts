@@ -113,6 +113,7 @@ export const pets = sqliteTable('Pets', {
 	dexId: text('dex_id'), // Independent PetDex identifier
 	imageUrl: text('image_url'), // Main pet image
 	iconUrl: text('icon_url'), // Icon for PetDex (like Pokédex)
+	additionalPhotos: text('additional_photos'), // JSON array of photo URLs shown after imageUrl
 	stats: text('stats'), // JSON object with HP, Attack, Defense, Speed, etc.
 	nickname: text('nickname'),
 	adoptedDate: text('adopted_date'),

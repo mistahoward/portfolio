@@ -6,6 +6,7 @@ import {
 	siteContent,
 } from '../schema';
 import { errorResponse, successResponse } from '../middleware/auth';
+import { withPhotos } from '../utils/petPhotos';
 
 interface Env {
 	DB: D1Database;
@@ -197,7 +198,7 @@ router.get('/api/pets', async (request: Request, env: Env) => {
 		const allPets = await db.select().from(pets)
 			.where(sql`${pets.isActive} = 1 OR ${pets.isMemorial} = 1`)
 			.orderBy(desc(pets.createdAt));
-		return successResponse(allPets, env, 200, request);
+		return successResponse(allPets.map(withPhotos), env, 200, request);
 	} catch (error) {
 		return errorResponse('Failed to fetch pets', env, 500, request);
 	}

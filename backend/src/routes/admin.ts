@@ -27,6 +27,7 @@ import {
 	errorResponse,
 	successResponse,
 } from '../middleware/auth';
+import { readPhotosInput, withPhotos } from '../utils/petPhotos';
 
 interface Env {
 	DB: D1Database;
@@ -312,6 +313,7 @@ router.post('/api/admin/pets', async (request: Request, env: Env) => {
 			description?: string;
 			dexId?: string;
 			imageUrl?: string;
+			additionalPhotos?: unknown;
 			iconUrl?: string;
 			stats?: string;
 			nickname?: string;
@@ -319,6 +321,8 @@ router.post('/api/admin/pets', async (request: Request, env: Env) => {
 			isActive?: boolean;
 			isMemorial?: boolean;
 		};
+		const photos = readPhotosInput(body.additionalPhotos);
+		if (photos.error) return errorResponse(photos.error, env, 400, request);
 		const db = drizzle(env.DB);
 
 		const newPet = await db.insert(pets).values({
@@ -335,6 +339,7 @@ router.post('/api/admin/pets', async (request: Request, env: Env) => {
 			description: body.description,
 			dexId: body.dexId,
 			imageUrl: body.imageUrl,
+			additionalPhotos: photos.value,
 			iconUrl: body.iconUrl,
 			stats: body.stats,
 			nickname: body.nickname,
@@ -343,7 +348,7 @@ router.post('/api/admin/pets', async (request: Request, env: Env) => {
 			isMemorial: body.isMemorial !== undefined ? body.isMemorial : false,
 		}).returning();
 
-		return successResponse(newPet[0], env, 201, request);
+		return successResponse(withPhotos(newPet[0]), env, 201, request);
 	} catch (error) {
 		return errorResponse('Failed to create pet', env, 500, request);
 	}
@@ -373,6 +378,7 @@ router.put('/api/admin/pets/:id', async (request: Request, env: Env, ctx: any) =
 			description?: string;
 			dexId?: string;
 			imageUrl?: string;
+			additionalPhotos?: unknown;
 			iconUrl?: string;
 			stats?: string;
 			nickname?: string;
@@ -380,6 +386,8 @@ router.put('/api/admin/pets/:id', async (request: Request, env: Env, ctx: any) =
 			isActive?: boolean;
 			isMemorial?: boolean;
 		};
+		const photos = readPhotosInput(body.additionalPhotos);
+		if (photos.error) return errorResponse(photos.error, env, 400, request);
 		const db = drizzle(env.DB);
 
 		const updatedPet = await db.update(pets)
@@ -397,6 +405,7 @@ router.put('/api/admin/pets/:id', async (request: Request, env: Env, ctx: any) =
 				description: body.description,
 				dexId: body.dexId,
 				imageUrl: body.imageUrl,
+				additionalPhotos: photos.value,
 				iconUrl: body.iconUrl,
 				stats: body.stats,
 				nickname: body.nickname,
@@ -412,7 +421,7 @@ router.put('/api/admin/pets/:id', async (request: Request, env: Env, ctx: any) =
 			return errorResponse('Pet not found', env, 404, request);
 		}
 
-		return successResponse(updatedPet[0], env, 200, request);
+		return successResponse(withPhotos(updatedPet[0]), env, 200, request);
 	} catch (error) {
 		return errorResponse('Failed to update pet', env, 500, request);
 	}
@@ -466,7 +475,7 @@ router.get('/api/admin/pets', async (request: Request, env: Env) => {
 		console.log(`[ADMIN] Found ${allPets.length} pets`);
 		console.log('[ADMIN] Pet IDs:', allPets.map((pet) => pet.id));
 
-		return successResponse(allPets, env, 200, request);
+		return successResponse(allPets.map(withPhotos), env, 200, request);
 	} catch (error) {
 		console.error('[ADMIN] Pets database error:', error);
 		return errorResponse('Failed to fetch pets', env, 500, request);
@@ -515,7 +524,8 @@ router.post('/api/admin/pets/upload-image', async (request: Request, env: Env) =
 		// Generate unique filename
 		const timestamp = Date.now();
 		const extension = file.name.split('.').pop() || 'jpg';
-		const filename = `pet-${timestamp}.${extension}`;
+		// The random part keeps files uploaded in the same millisecond from overwriting each other
+		const filename = `pet-${timestamp}-${crypto.randomUUID().slice(0, 8)}.${extension}`;
 		console.log('[ADMIN] Generated filename:', filename);
 
 		// Upload to R2
