@@ -1,4 +1,4 @@
-// Pet Dex: a handheld-style device. The left half shows the selected pet's sprite (or photo); the right half
+// Pet Dex: a handheld-style device. The left half shows the selected pet's sprite (or photos); the right half
 // has the Info / Story / Stats pages, the categories and the pet grid. Under 860px of width it folds into one
 // column: screen, categories, pet strip, pages. The device keeps its own colors in light and dark mode.
 // Every class is prefixed `pd-` so nothing leaks into the rest of the site.
@@ -507,7 +507,8 @@
 
 .pd-photo {
 	grid-area: sprite;
-	position: relative;
+	display: flex;
+	flex-direction: column;
 	min-height: 0;
 	border-radius: 4px;
 	background: color-mix(in srgb, var(--pd-lcd-ink) 12%, transparent);
@@ -524,6 +525,61 @@
 	&.is-loading img,
 	&.is-missing img {
 		opacity: 0;
+	}
+}
+
+.pd-photo-frame {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+
+// Vertical drags still scroll the page; sideways ones are swipes between photos.
+.pd-photo.has-several .pd-photo-frame {
+	touch-action: pan-y;
+	user-select: none;
+}
+
+// Inside the photo's box, so the screen is the same size whether a pet has one photo or several.
+.pd-photo-nav {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 12px;
+	padding: 0 6px 6px;
+	font-family: var(--pd-font-px);
+	font-size: 13px;
+
+	span {
+		min-width: 5ch;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+	}
+
+	button {
+		flex: none;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		font-size: 13px;
+		line-height: 1;
+		background: var(--pd-lcd-ink);
+		color: var(--pd-lcd);
+		border: 0;
+		border-radius: 8px;
+		cursor: pointer;
+
+		&:hover {
+			filter: brightness(1.25);
+		}
+
+		&:active {
+			transform: translateY(1px);
+		}
+
+		.pd-device &:focus-visible {
+			outline-color: var(--pd-lcd-ink);
+		}
 	}
 }
 

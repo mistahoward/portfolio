@@ -13,6 +13,8 @@ export interface Pet {
 	description?: string;
 	dexId?: string;
 	imageUrl?: string;
+	/** Photos shown after imageUrl, in order. */
+	additionalPhotos?: string[] | null;
 	iconUrl?: string;
 	stats?: string;
 	nickname?: string;
@@ -49,18 +51,38 @@ export interface PetFormState {
 	isMemorial: boolean;
 }
 
+/** One photo in the admin form, saved or waiting to upload. The first is the main one. */
+export interface PetPhoto {
+	key: string;
+	/** What the thumbnail shows: the saved URL, or a local preview of a new file. */
+	src: string;
+	/** Where it's stored, once uploaded. */
+	url: string | null;
+	/** A new photo still to be uploaded. */
+	file: File | null;
+	/** The picked file's name, for messages. */
+	name: string;
+	failed?: boolean;
+}
+
+export interface PetPhotosFieldProps {
+	photos: PetPhoto[];
+	/** True while newly picked photos are being prepared. */
+	processing: boolean;
+	saving: boolean;
+	message: string;
+	onPick: (files: File[]) => void;
+	onChange: (photos: PetPhoto[]) => void;
+}
+
 export type PetFormProps = {
 	formData: PetFormState;
 	setFormData: (data: PetFormState) => void;
 	onSubmit: () => void;
 	onCancel: () => void;
 	editingItem: Pet | null;
-	imageFile: File | null;
-	imagePreview: string;
-	/** True while a newly picked photo is being shrunk; blocks submitting. */
-	imageProcessing: boolean;
-	onImageChange: (e: Event) => void;
-	onImageRemove: () => void;
+	/** Submitting waits while photos are being prepared or saved. */
+	photoField: PetPhotosFieldProps;
 	iconFile: File | null;
 	iconPreview: string;
 	onIconChange: (e: Event) => void;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Pet } from "../types/pet-manager.types";
 import { fetchItems } from "../utils/crud";
-import { DEX_CATEGORIES, DEX_PAGES, DexCategory, DexPage, petsInCategory } from "../utils/petdex";
+import { DEX_CATEGORIES, DEX_PAGES, DexCategory, DexPage, petPhotos, petsInCategory } from "../utils/petdex";
 import { DexSound, usePetDexSound } from "../utils/usePetDexSound";
 import { YakShaverSpinner } from "./shared/YakShaverSpinner";
 import { DexScreen } from "./petdex/DexScreen";
@@ -48,7 +48,7 @@ const SpeakerIcon = ({ on, nudging }: { on: boolean; nudging: boolean }) => (
 
 /**
  * The Pet Dex: a handheld-style device. The left half shows the selected pet's sprite (the lens flips it
- * to their photo); the right half has the Info, Story and Stats pages, the categories and the pet grid.
+ * to their photos); the right half has the Info, Story and Stats pages, the categories and the pet grid.
  * Under 860px of width it folds into one column.
  */
 export const PetDex = () => {
@@ -59,6 +59,9 @@ export const PetDex = () => {
 	const [selectedId, setSelectedId] = useState<number | null>(null);
 	const [page, setPage] = useState<DexPage>("info");
 	const [showPhoto, setShowPhoto] = useState(false);
+	const [photoIndex, setPhotoIndex] = useState(0);
+	const [photoNews, setPhotoNews] = useState("");
+	const device = useRef<HTMLDivElement>(null);
 	const [wipeKey, setWipeKey] = useState(0);
 	const [snapKey, setSnapKey] = useState(0);
 	const [flashKey, setFlashKey] = useState(0);
@@ -85,6 +88,8 @@ export const PetDex = () => {
 	);
 	const current = list.find(pet => pet.id === selectedId) ?? list[0] ?? null;
 	const isMemorial = category === "memorial";
+	const photos = petPhotos(current);
+	const shownPhoto = Math.min(photoIndex, Math.max(0, photos.length - 1));
 
 	const play = (sound: DexSound, soft = isMemorial) => playSound(sound, soft);
 
@@ -107,10 +112,33 @@ export const PetDex = () => {
 		hintTimer.current = window.setTimeout(() => setShowHint(false), 5000);
 	};
 
+	const firstPhoto = () => {
+		setPhotoIndex(0);
+		setPhotoNews("");
+	};
+
+	// The photo controls go away with their pet or photo. If one has focus, move it to the Photo button
+	// first, so the keyboard keeps working.
+	const leavePhotoControls = () => {
+		if (!document.activeElement?.closest(".pd-photo")) return;
+		device.current?.querySelector<HTMLButtonElement>(".pd-snap")?.focus();
+	};
+
+	const stepPhoto = (direction: number) => {
+		if (!current || photos.length < 2) return;
+		const next = (shownPhoto + direction + photos.length) % photos.length;
+		play("move");
+		setPhotoIndex(next);
+		setPhotoNews(`${current.name}, photo ${next + 1} of ${photos.length}`);
+		nudgeSound();
+	};
+
 	const selectPet = (id: number, sound: DexSound) => {
 		if (id === current?.id) return;
 		play(sound);
+		if (petPhotos(list.find(pet => pet.id === id)).length < 2) leavePhotoControls();
 		setSelectedId(id);
+		firstPhoto();
 		setFlashKey(key => key + 1);
 		nudgeSound();
 	};
@@ -141,15 +169,20 @@ export const PetDex = () => {
 		play("category", next === "memorial");
 		setCategory(next);
 		setSelectedId(petsInCategory(pets, next)[0]?.id ?? null);
+		firstPhoto();
 		setWipeKey(key => key + 1);
 		nudgeSound();
 	};
 
 	// Turning the photo off always works, even on a pet without one.
 	const togglePhoto = () => {
-		if (!showPhoto && !current?.imageUrl) return;
+		if (!showPhoto && !photos.length) return;
 		const next = !showPhoto;
 		play(next ? "photo" : "back");
+		if (!next) {
+			leavePhotoControls();
+			setPhotoNews("");
+		}
 		setShowPhoto(next);
 		setFlashKey(key => key + 1);
 		if (next) setSnapKey(key => key + 1);
@@ -166,8 +199,12 @@ export const PetDex = () => {
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (event.altKey || event.ctrlKey || event.metaKey) return;
 		const target = event.target as HTMLElement;
+		// On the photo controls, left and right go through the photos; everywhere else they turn the page.
+		const onPhotos = !!target.closest(".pd-photo");
 		if (event.key === "ArrowUp") step(-1);
 		else if (event.key === "ArrowDown") step(1);
+		else if (event.key === "ArrowLeft" && onPhotos) stepPhoto(-1);
+		else if (event.key === "ArrowRight" && onPhotos) stepPhoto(1);
 		else if (event.key === "ArrowLeft") turnPage(-1, !!target.closest(".pd-tabs"));
 		else if (event.key === "ArrowRight") turnPage(1, !!target.closest(".pd-tabs"));
 		else if (event.key === "p" || event.key === "P") togglePhoto();
@@ -193,7 +230,7 @@ export const PetDex = () => {
 					<p className="text-danger text-center">{error}</p>
 				) : (
 					<div className="pd-stage">
-						<div className={`pd-device${isMemorial ? " is-memorial" : ""}`} onKeyDown={onKeyDown}>
+						<div ref={device} className={`pd-device${isMemorial ? " is-memorial" : ""}`} onKeyDown={onKeyDown}>
 							<div className="pd-half pd-left">
 								<div className="pd-topstrip">
 									<button
@@ -203,7 +240,7 @@ export const PetDex = () => {
 										aria-label={showPhoto ? "Show sprite" : "Show photo"}
 										title={showPhoto ? "Show sprite" : "Show photo"}
 										onClick={togglePhoto}
-										disabled={!showPhoto && !current?.imageUrl}
+										disabled={!showPhoto && !photos.length}
 									>
 										{flashKey > 0 && <span key={flashKey} className="pd-lens-glow" aria-hidden="true" />}
 									</button>
@@ -232,6 +269,10 @@ export const PetDex = () => {
 									isMemorial={isMemorial}
 									showPhoto={showPhoto}
 									onTogglePhoto={togglePhoto}
+									photos={photos}
+									photoIndex={shownPhoto}
+									onStepPhoto={stepPhoto}
+									photoNews={photoNews}
 									wipeKey={wipeKey}
 									snapKey={snapKey}
 								/>

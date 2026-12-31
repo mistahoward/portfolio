@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from "preact/hooks";
-import { Pet, PetFormState } from "../../../types/pet-manager.types";
+import { Pet, PetFormState, PetPhoto } from "../../../types/pet-manager.types";
 import { fetchItems, createItem, updateItem, deleteItem, confirmDelete } from "../../../utils/crud";
 import { ManagerLayout } from "../shared/ManagerLayout";
 import { PetForm } from "../forms/PetForm";
+import { MAX_PHOTOS } from "../forms/PetPhotosField";
 import { apiRequestWithFormData } from "../../../utils/api";
-import { shrinkPhoto } from "../../../utils/image";
+import { preparePhoto } from "../../../utils/image";
+import { petPhotos } from "../../../utils/petdex";
 
 export const PetManager = () => {
 	const [pets, setPets] = useState<Pet[]>([]);
@@ -35,11 +37,14 @@ export const PetManager = () => {
 		isMemorial: false,
 	});
 
-	const [imageFile, setImageFile] = useState<File | null>(null);
-	const [imagePreview, setImagePreview] = useState<string>("");
+	const [photos, setPhotos] = useState<PetPhoto[]>([]);
+	const [photoMessage, setPhotoMessage] = useState("");
 	const [imageProcessing, setImageProcessing] = useState(false);
-	// Bumped on every photo pick or reset, so a slow resize can't overwrite a newer choice.
-	const imageSelection = useRef(0);
+	const [saving, setSaving] = useState(false);
+	// Bumped whenever the form is reset, so slow work for a closed form can't touch the next one.
+	const formVersion = useRef(0);
+	const photoKey = useRef(0);
+	const previews = useRef<string[]>([]);
 	const [iconFile, setIconFile] = useState<File | null>(null);
 	const [iconPreview, setIconPreview] = useState<string>("");
 
@@ -56,11 +61,14 @@ export const PetManager = () => {
 		fetchPets();
 	}, []);
 
-	const resetImage = (preview = "") => {
-		imageSelection.current++;
+	const resetPhotos = (pet?: Pet) => {
+		formVersion.current++;
+		previews.current.forEach(url => URL.revokeObjectURL(url));
+		previews.current = [];
 		setImageProcessing(false);
-		setImageFile(null);
-		setImagePreview(preview);
+		setSaving(false);
+		setPhotoMessage("");
+		setPhotos(petPhotos(pet).map(url => ({ key: `photo-${++photoKey.current}`, src: url, url, file: null, name: url })));
 	};
 
 	const handleCreate = () => {
@@ -87,7 +95,7 @@ export const PetManager = () => {
 			isActive: true,
 			isMemorial: false,
 		});
-		resetImage();
+		resetPhotos();
 		setIconFile(null);
 		setIconPreview("");
 	};
@@ -116,7 +124,7 @@ export const PetManager = () => {
 			isActive: pet.isActive,
 			isMemorial: pet.isMemorial || false,
 		});
-		resetImage(pet.imageUrl || "");
+		resetPhotos(pet);
 		setIconFile(null);
 		setIconPreview(pet.iconUrl || "");
 	};
@@ -145,31 +153,40 @@ export const PetManager = () => {
 			isActive: true,
 			isMemorial: false,
 		});
-		resetImage();
+		resetPhotos();
 		setIconFile(null);
 		setIconPreview("");
 	};
 
-	const handleImageChange = async (e: Event) => {
-		const target = e.target as HTMLInputElement;
-		const file = target.files?.[0];
-		if (!file) return;
-
-		const selection = ++imageSelection.current;
+	const handlePhotosPick = async (files: File[]) => {
+		const version = formVersion.current;
+		const room = MAX_PHOTOS - photos.length;
+		const unreadable: string[] = [];
+		setPhotoMessage("");
 		setImageProcessing(true);
-		const photo = await shrinkPhoto(file);
-		if (selection !== imageSelection.current) return;
-
-		setImageFile(photo);
+		// One at a time: decoding several phone photos at once takes a lot of memory.
+		for (const file of files.slice(0, room)) {
+			try {
+				const prepared = await preparePhoto(file);
+				if (version !== formVersion.current) return;
+				const src = URL.createObjectURL(prepared);
+				previews.current.push(src);
+				const photo = { key: `photo-${++photoKey.current}`, src, url: null, file: prepared, name: file.name };
+				setPhotos(current => [...current, photo]);
+			} catch (err) {
+				console.warn("Couldn't prepare a photo", err);
+				if (version !== formVersion.current) return;
+				unreadable.push(file.name);
+			}
+		}
+		const problems = [];
+		if (unreadable.length) {
+			problems.push(`Couldn't read ${unreadable.join(", ")}, so it wasn't added. Use a JPEG, PNG or WebP photo.`);
+		}
+		if (files.length > room) problems.push(`A pet can have ${MAX_PHOTOS} photos; ${files.length - room} left out.`);
+		setPhotoMessage(problems.join(" "));
 		setImageProcessing(false);
-		const reader = new FileReader();
-		reader.onload = e => {
-			if (selection === imageSelection.current) setImagePreview(e.target?.result as string);
-		};
-		reader.readAsDataURL(photo);
 	};
-
-	const handleImageRemove = () => resetImage();
 
 	const handleIconChange = (e: Event) => {
 		const target = e.target as HTMLInputElement;
@@ -196,33 +213,64 @@ export const PetManager = () => {
 			if (response.ok) {
 				const data = await response.json();
 				return data.imageUrl;
-			} else {
-				setError("Failed to upload image");
-				return null;
 			}
+			return null;
 		} catch (err) {
-			setError("Network error uploading image");
 			return null;
 		}
 	};
 
-	const handleSubmit = async () => {
-		if (imageProcessing) return;
-		let imageUrl = formData.imageUrl;
-		let iconUrl = formData.iconUrl;
-		if (imageFile) {
-			const uploadedUrl = await uploadImage(imageFile);
-			if (uploadedUrl) imageUrl = uploadedUrl;
-			else return;
+	// Uploads the new photos. Each one that makes it keeps its URL, so pressing save again only retries
+	// the ones that failed. Returns the URLs in order, or null when the pet shouldn't be saved yet.
+	const uploadPhotos = async (version: number): Promise<string[] | null> => {
+		const done: PetPhoto[] = [];
+		for (const photo of photos) {
+			const url = photo.url ?? (await uploadImage(photo.file));
+			if (version !== formVersion.current) return null;
+			done.push(url ? { ...photo, url, file: null, failed: false } : { ...photo, failed: true });
 		}
+		setPhotos(done);
+		const failed = done.filter(photo => photo.failed);
+		if (failed.length) {
+			const names = failed.map(photo => photo.name).join(", ");
+			setError(`Failed to upload ${names}`);
+			setPhotoMessage(`Failed to upload ${names}. The pet isn't saved yet: try again, or remove it.`);
+			return null;
+		}
+		return done.map(photo => photo.url as string);
+	};
+
+	const handleSubmit = async () => {
+		if (imageProcessing || saving) return;
+		const version = formVersion.current;
+		setSaving(true);
+		try {
+			await savePet(version);
+		} finally {
+			if (version === formVersion.current) setSaving(false);
+		}
+	};
+
+	const savePet = async (version: number) => {
+		setError("");
+		setPhotoMessage("");
+		const uploaded = await uploadPhotos(version);
+		if (!uploaded) return;
+		const [imageUrl = "", ...additionalPhotos] = uploaded;
+		let { iconUrl } = formData;
 		if (iconFile) {
 			const uploadedIconUrl = await uploadImage(iconFile);
+			if (version !== formVersion.current) return;
 			if (uploadedIconUrl) iconUrl = uploadedIconUrl;
-			else return;
+			else {
+				setError("Failed to upload the icon");
+				return;
+			}
 		}
 		const submitData = {
 			...formData,
 			imageUrl,
+			additionalPhotos,
 			iconUrl,
 			age: formData.age ? parseInt(formData.age) : undefined,
 		};
@@ -282,11 +330,14 @@ export const PetManager = () => {
 					onSubmit={handleSubmit}
 					onCancel={handleCancel}
 					editingItem={editingPet}
-					imageFile={imageFile}
-					imagePreview={imagePreview}
-					imageProcessing={imageProcessing}
-					onImageChange={handleImageChange}
-					onImageRemove={handleImageRemove}
+					photoField={{
+						photos,
+						processing: imageProcessing,
+						saving,
+						message: photoMessage,
+						onPick: handlePhotosPick,
+						onChange: setPhotos,
+					}}
 					iconFile={iconFile}
 					iconPreview={iconPreview}
 					onIconChange={handleIconChange}
