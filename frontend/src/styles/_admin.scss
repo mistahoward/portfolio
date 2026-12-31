@@ -18,11 +18,88 @@
 }
 
 .admin-modal-sidebar {
+	min-width: 220px;
 	overflow-y: auto;
+
+	// One column that scrolls: Bootstrap's nav would wrap into more columns on a short screen.
+	.nav {
+		flex-wrap: nowrap;
+	}
 }
 
 .admin-modal-main {
 	overflow-y: auto;
+}
+
+.admin-menu-toggle {
+	display: none;
+}
+
+// On a phone one button names the section and opens the list over the content.
+@media (max-width: 575.98px) {
+	.admin-modal-body-flex {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+
+	.admin-menu-toggle {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: 44px;
+		margin: 0.375rem;
+
+		--bs-btn-color: var(--bs-body-color);
+		--bs-btn-border-color: var(--bs-secondary);
+		--bs-btn-hover-color: var(--bs-body-color);
+		--bs-btn-hover-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-hover-border-color: var(--bs-secondary);
+		--bs-btn-active-color: var(--bs-body-color);
+		--bs-btn-active-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-active-border-color: var(--bs-secondary);
+	}
+
+	.admin-modal-sidebar,
+	.admin-modal-main {
+		grid-area: 2 / 1;
+		min-height: 0;
+	}
+
+	.admin-modal-sidebar {
+		display: none;
+		min-width: 0;
+		border-right: 0 !important;
+		border-top: var(--bs-border-width) solid var(--bs-border-color);
+
+		&.is-open {
+			display: block;
+
+			// The covered content leaves the tab order and keeps its scroll position.
+			~ .admin-modal-main {
+				visibility: hidden;
+			}
+		}
+
+		.nav-link {
+			flex: none;
+			min-height: 44px;
+		}
+
+		.btn {
+			min-height: 44px;
+		}
+	}
+
+	// The invites table scrolls inside itself instead of pushing the whole section sideways.
+	.admin-modal-main table.table {
+		display: block;
+		overflow-x: auto;
+	}
+
+	.admin-modal-sidebar .btn-outline-danger {
+		--bs-btn-color: var(--bs-danger-text-emphasis);
+	}
 }
 
 // Auto-save toast animations
