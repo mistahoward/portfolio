@@ -13,13 +13,34 @@ console.log("AdminPanel rendered");
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+const SECTION_LABELS: Record<Section, string> = {
+	blog: "Blog Posts",
+	pets: "Pets",
+	about: "About Me",
+	projects: "Projects",
+	skills: "Skills",
+	experience: "Experience",
+	testimonials: "Testimonials",
+	certifications: "Certifications",
+	"testimonial-invites": "Testimonial Invites",
+	tags: "Tags",
+	comments: "Comments",
+};
+
 export const AdminPanel = ({ isVisible, onClose }: AdminPanelProps) => {
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
 	const [activeSection, setActiveSection] = useState<Section>("blog");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");
 	const [lastFocusTime, setLastFocusTime] = useState(0);
+	const [menuOpen, setMenuOpen] = useState(false);
 	const panelRef = useRef<HTMLDivElement>(null);
+	const menuToggleRef = useRef<HTMLButtonElement>(null);
+
+	const closeMenu = () => {
+		setMenuOpen(false);
+		menuToggleRef.current?.focus();
+	};
 
 	const handleLogin = async () => {
 		try {
@@ -44,6 +65,7 @@ export const AdminPanel = ({ isVisible, onClose }: AdminPanelProps) => {
 		localStorage.removeItem("adminToken");
 		setIsAuthenticated(false);
 		setPassword("");
+		setMenuOpen(false);
 	};
 
 	const handleFocus = () => setLastFocusTime(Date.now());
@@ -119,8 +141,32 @@ export const AdminPanel = ({ isVisible, onClose }: AdminPanelProps) => {
 								</div>
 							</div>
 						) : (
-							<div className="modal-body p-0 admin-modal-body-flex">
-								<div className="col-md-3 border-end admin-modal-sidebar" style={{ minWidth: 220 }}>
+							<div
+								className="modal-body p-0 admin-modal-body-flex"
+								onKeyDown={e => {
+									if (menuOpen && e.key === "Escape") closeMenu();
+								}}
+							>
+								<button
+									type="button"
+									ref={menuToggleRef}
+									className="btn admin-menu-toggle"
+									aria-expanded={menuOpen}
+									aria-controls="admin-sections"
+									onClick={() => setMenuOpen(open => !open)}
+								>
+									<span>
+										Section: <strong>{SECTION_LABELS[activeSection]}</strong>
+									</span>
+									<span aria-hidden="true">{menuOpen ? "\u25B2" : "\u25BC"}</span>
+								</button>
+								<div
+									id="admin-sections"
+									className={`col-md-3 border-end admin-modal-sidebar ${menuOpen ? "is-open" : ""}`}
+									onClick={e => {
+										if ((e.target as Element).closest(".nav-link")) closeMenu();
+									}}
+								>
 									<div className="nav flex-column nav-pills h-100">
 										<button
 											className={`nav-link ${activeSection === "blog" ? "active" : ""}`}

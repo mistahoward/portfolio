@@ -1,4 +1,4 @@
-// Pet Dex: a handheld-style device. The left half shows the selected pet's sprite (or photo); the right half
+// Pet Dex: a handheld-style device. The left half shows the selected pet's sprite (or photos); the right half
 // has the Info / Story / Stats pages, the categories and the pet grid. Under 860px of width it folds into one
 // column: screen, categories, pet strip, pages. The device keeps its own colors in light and dark mode.
 // Every class is prefixed `pd-` so nothing leaks into the rest of the site.
@@ -134,6 +134,14 @@
 
 	&:disabled {
 		cursor: default;
+	}
+
+	// A 44px touch target on phones, where the lens is drawn smaller.
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -9px;
+		border-radius: 50%;
 	}
 }
 
@@ -330,12 +338,19 @@
 }
 
 .pd-snap {
+	position: relative;
+	z-index: 1;
 	grid-column: 3;
 	justify-self: end;
-	padding: 5px 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	padding: 0 14px;
 	font-family: var(--pd-font-px);
-	font-size: 11px;
+	font-size: 13px;
 	line-height: 1;
+	white-space: nowrap;
 	background: #2f2a26;
 	color: #ece7dc;
 	border: 0;
@@ -359,15 +374,37 @@
 	.pd-device &:focus-visible {
 		outline-color: var(--pd-lens);
 	}
+
+	// A 44px touch target around the small pill.
+	&::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: -4px;
+		right: -4px;
+		height: 44px;
+		translate: 0 -50%;
+	}
+}
+
+.pd-snap-count {
+	margin-right: -7px;
+	padding: 4px 8px;
+	border-radius: 999px;
+	background: var(--pd-btn);
+	color: var(--pd-btn-ink);
 }
 
 .pd-lcd {
+	// The thumbnail row. A pet with one photo has none, and the room goes to the sprite or the photo.
+	--pd-strip-h: 64px;
+
 	flex: 1;
 	position: relative;
 	overflow: hidden;
 	display: grid;
-	grid-template-areas: "top" "sprite" "plate" "bottom";
-	grid-template-rows: auto 1fr auto auto;
+	grid-template-areas: "top" "sprite" "plate" "strip" "bottom";
+	grid-template-rows: auto 1fr auto auto auto;
 	gap: 6px;
 	min-height: 330px;
 	padding: 12px 14px;
@@ -445,6 +482,11 @@
 	place-items: center;
 }
 
+// With no thumbnail row, the sprite gets its height, so the screen doesn't jump between pets.
+.pd-lcd:not(.has-strip) .pd-sprite-wrap {
+	min-height: calc(183px + var(--pd-strip-h));
+}
+
 .pd-sprite-box {
 	--pd-halo-h: 14px;
 
@@ -508,6 +550,8 @@
 .pd-photo {
 	grid-area: sprite;
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	min-height: 0;
 	border-radius: 4px;
 	background: color-mix(in srgb, var(--pd-lcd-ink) 12%, transparent);
@@ -527,6 +571,93 @@
 	}
 }
 
+.pd-photo-frame {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+
+// Vertical drags still scroll the page; sideways ones are swipes between photos.
+.pd-photo.has-several .pd-photo-frame {
+	touch-action: pan-y;
+	user-select: none;
+}
+
+.pd-photo-count {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	padding: 4px 8px;
+	border-radius: 999px;
+	background: var(--pd-lcd-ink);
+	color: var(--pd-lcd);
+	font-family: var(--pd-font-px);
+	font-size: 12px;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+// The pet's photos as thumbnails, on the sprite view and the photo view. More than fit scroll sideways.
+.pd-strip {
+	grid-area: strip;
+	display: flex;
+	justify-content: safe center;
+	gap: 8px;
+	min-width: 0;
+	min-height: var(--pd-strip-h);
+	padding: 6px 6px 14px;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: thin;
+	scrollbar-color: var(--pd-lcd-ink-2) transparent;
+}
+
+.pd-thumb {
+	position: relative;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	font-family: var(--pd-font-px);
+	font-size: 13px;
+	color: var(--pd-lcd-ink);
+	background: transparent;
+	border: 1px solid var(--pd-lcd-ink);
+	border-radius: 6px;
+	cursor: pointer;
+
+	img {
+		position: absolute;
+		inset: 1px;
+		width: calc(100% - 2px);
+		height: calc(100% - 2px);
+		object-fit: cover;
+		border-radius: 3px;
+	}
+
+	// The selected one: a thicker frame and a pointer underneath, drawn on the screen's own color so it
+	// reads whatever the photo looks like.
+	&[aria-current="true"] {
+		border-width: 3px;
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: calc(100% + 8px);
+			left: 50%;
+			translate: -50% 0;
+			border-inline: 8px solid transparent;
+			border-bottom: 9px solid var(--pd-lcd-ink);
+		}
+	}
+
+	.pd-device &:focus-visible {
+		outline-color: var(--pd-lcd-ink);
+		outline-offset: 1px;
+	}
+}
+
 .pd-lcd.is-photo .pd-sprite-wrap {
 	display: none;
 }
@@ -538,7 +669,7 @@
 	place-items: center;
 	font-family: var(--pd-font-px);
 	font-size: 12px;
-	color: var(--pd-lcd-ink-2);
+	color: var(--pd-lcd-ink);
 }
 
 // The name shrinks to fit one line, so a long name never changes the screen's height.
@@ -554,7 +685,7 @@
 
 	font-family: var(--pd-font-px);
 	font-weight: 700;
-	font-size: min(var(--pd-name-max), calc(100cqi / (var(--pd-len, 8) * 0.78)));
+	font-size: min(var(--pd-name-max), calc(100cqi / (var(--pd-len, 8) * 0.95)));
 	line-height: 1.15;
 	color: inherit;
 	white-space: nowrap;
@@ -567,9 +698,7 @@
 	font-style: italic;
 	font-size: 14px;
 	color: var(--pd-lcd-ink-2);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 }
 
 .pd-lcd-bottom {
@@ -660,9 +789,10 @@
 
 .pd-hint {
 	font-family: var(--pd-font-px);
-	font-size: 11px;
+	font-size: 13px;
 	line-height: 1.6;
-	color: var(--pd-on-shell);
+	// A touch lighter than --pd-on-shell, which is just under 4.5:1 on the red shell.
+	color: color-mix(in srgb, var(--pd-on-shell), #fff 50%);
 	text-align: center;
 }
 
@@ -1054,19 +1184,20 @@
 
 	.pd-lcd {
 		min-height: 0;
-		grid-template-areas: "top top" "sprite plate" "bottom bottom";
+		grid-template-areas: "top top" "sprite plate" "strip strip" "bottom bottom";
 		grid-template-columns: auto minmax(0, 1fr);
-		grid-template-rows: auto auto auto;
+		grid-template-rows: auto auto auto auto;
 		align-items: center;
 		column-gap: 12px;
 		padding: 10px;
 
 		&.is-photo {
-			grid-template-areas: "top top" "sprite sprite" "plate plate" "bottom bottom";
+			grid-template-areas: "top top" "sprite sprite" "plate plate" "strip strip" "bottom bottom";
 		}
 	}
 
-	.pd-photo {
+	.pd-photo-frame {
+		flex: none;
 		aspect-ratio: 4 / 5;
 	}
 
@@ -1082,6 +1213,17 @@
 		height: 112px;
 	}
 
+	// No thumbnail row: the sprite or the photo takes its room, so the screen stays the same size.
+	.pd-lcd:not(.has-strip) {
+		.pd-sprite-wrap {
+			min-height: calc(126px + var(--pd-strip-h));
+		}
+
+		.pd-photo {
+			padding-block: calc(var(--pd-strip-h) / 2);
+		}
+	}
+
 	.pd-halo {
 		width: 40px;
 		border-width: 3px;
@@ -1095,11 +1237,14 @@
 		--pd-name-max: 22px;
 	}
 
-	.pd-lcd-bottom span:last-child {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	.pd-lcd-bottom {
+		min-height: calc(2.8em + 10px);
+		line-height: 1.4;
+
+		span:last-child {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
 	}
 
 	.pd-controls {
@@ -1141,6 +1286,15 @@
 }
 
 @container (max-width: 360px) {
+	// The three tabs and the page counter stay on one line.
+	.pd-tabs {
+		gap: 4px;
+	}
+
+	.pd-tab {
+		padding-inline: 4px;
+	}
+
 	.pd-brand {
 		display: none;
 	}
@@ -1154,6 +1308,10 @@
 		height: 96px;
 	}
 
+	.pd-lcd:not(.has-strip) .pd-sprite-wrap {
+		min-height: calc(110px + var(--pd-strip-h));
+	}
+
 	.pd-facts {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -1161,6 +1319,55 @@
 	.pd-bar {
 		grid-template-columns: 64px minmax(0, 1fr) 28px;
 		gap: 8px;
+	}
+}
+
+// Small phones: the name goes under the sprite to get the full width, and the chrome gets thinner so five
+// thumbnails fit side by side.
+@container (max-width: 330px) {
+	.pd-device {
+		padding: 6px;
+	}
+
+	.pd-bezel {
+		padding-inline: 6px;
+	}
+
+	.pd-lcd {
+		grid-template-areas: "top top" "sprite sprite" "plate plate" "strip strip" "bottom bottom";
+	}
+
+	.pd-plate {
+		text-align: center;
+	}
+
+	// No thumbnails: the spare room goes half above the sprite and half below the name.
+	.pd-lcd:not(.has-strip):not(.is-photo) {
+		.pd-sprite-wrap {
+			min-height: calc(110px + var(--pd-strip-h) / 2);
+		}
+
+		.pd-plate {
+			padding-bottom: calc(var(--pd-strip-h) / 2);
+		}
+	}
+
+	.pd-strip {
+		gap: 3px;
+		margin-inline: -10px;
+		padding-inline: 2px;
+
+		// With more than five, wider gaps leave part of the next one showing, so it's clear the row scrolls.
+		&:has(> :nth-child(6)) {
+			gap: 10px;
+		}
+	}
+}
+
+// Too narrow for the two red dots beside the Photos button.
+@container (max-width: 300px) {
+	.pd-bezel-dots {
+		display: none;
 	}
 }
 

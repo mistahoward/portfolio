@@ -1,5 +1,6 @@
 import { PetFormProps } from "../../../types/pet-manager.types";
 import { handleTextInputChange, handleSelectChange } from "../../../utils/form";
+import { PetPhotosField } from "./PetPhotosField";
 
 export const PetForm = ({
 	formData,
@@ -7,11 +8,7 @@ export const PetForm = ({
 	onSubmit,
 	onCancel,
 	editingItem,
-	imageFile,
-	imagePreview,
-	imageProcessing,
-	onImageChange,
-	onImageRemove,
+	photoField,
 	iconFile,
 	iconPreview,
 	onIconChange,
@@ -171,41 +168,7 @@ export const PetForm = ({
 				/>
 			</div>
 
-			<div className="mb-3">
-				<label className="form-label">Pet Image</label>
-				<div className="d-flex flex-column gap-2">
-					<input type="file" accept="image/*" onChange={onImageChange} className="form-control" id="pet-image-upload" />
-					{imageProcessing && <small className="text-muted">Shrinking photo…</small>}
-
-					{(imagePreview || formData.imageUrl) && (
-						<div className="position-relative d-inline-block">
-							<img
-								src={imagePreview || formData.imageUrl}
-								alt="Pet preview"
-								className="img-thumbnail"
-								style={{
-									maxWidth: "200px",
-									height: "150px",
-									objectFit: "cover",
-								}}
-							/>
-							{imageFile && (
-								<button
-									type="button"
-									onClick={onImageRemove}
-									className="btn btn-danger btn-sm position-absolute top-0 end-0"
-									style={{ margin: "5px" }}
-								>
-									×
-								</button>
-							)}
-						</div>
-					)}
-					{imageFile && !imageProcessing && (
-						<small className="text-muted">Upload size: {Math.max(1, Math.round(imageFile.size / 1024))} KB</small>
-					)}
-				</div>
-			</div>
+			<PetPhotosField {...photoField} />
 
 			<div className="mb-3">
 				<label className="form-label">Pet Icon (for PetDex)</label>
@@ -287,8 +250,8 @@ export const PetForm = ({
 			</div>
 
 			<div className="d-flex gap-2">
-				<button onClick={onSubmit} className="btn btn-primary" disabled={imageProcessing}>
-					{editingItem ? "Update" : "Create"}
+				<button onClick={onSubmit} className="btn btn-primary" disabled={photoField.processing || photoField.saving}>
+					{photoField.saving ? "Saving…" : editingItem ? "Update" : "Create"}
 				</button>
 				<button onClick={onCancel} className="btn btn-secondary">
 					Cancel

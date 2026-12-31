@@ -28,6 +28,20 @@ export const dexNumber = (pet: Pet) => parseInt((pet.dexId || "").replace("#", "
 
 export const formatDexNumber = (pet: Pet) => String(dexNumber(pet)).padStart(3, "0");
 
+/** A pet's photos in order, main one first. Tolerates a missing or oddly shaped list. */
+export const petPhotos = (pet?: Pet | null): string[] => {
+	if (!pet) return [];
+	const extra: unknown = pet.additionalPhotos;
+	const all: unknown[] = [pet.imageUrl, ...(Array.isArray(extra) ? extra : [])];
+	return [...new Set(all.filter((url): url is string => typeof url === "string" && url.trim() !== ""))];
+};
+
+/**
+ * A photo uploaded with a thumbnail is named `<name>.full.jpg`, with the thumbnail beside it as
+ * `<name>.thumb.jpg`. Returns null for a photo that has none.
+ */
+export const photoThumb = (url: string) => (url.endsWith(".full.jpg") ? url.replace(/\.full\.jpg$/, ".thumb.jpg") : null);
+
 export const isInCategory = (pet: Pet, category: DexCategory) =>
 	category === "memorial" ? !!pet.isMemorial : !pet.isMemorial && pet.species === (category === "canine" ? "dog" : "cat");
 

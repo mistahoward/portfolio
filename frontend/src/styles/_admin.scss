@@ -18,11 +18,88 @@
 }
 
 .admin-modal-sidebar {
+	min-width: 220px;
 	overflow-y: auto;
+
+	// One column that scrolls: Bootstrap's nav would wrap into more columns on a short screen.
+	.nav {
+		flex-wrap: nowrap;
+	}
 }
 
 .admin-modal-main {
 	overflow-y: auto;
+}
+
+.admin-menu-toggle {
+	display: none;
+}
+
+// On a phone one button names the section and opens the list over the content.
+@media (max-width: 575.98px) {
+	.admin-modal-body-flex {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+
+	.admin-menu-toggle {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: 44px;
+		margin: 0.375rem;
+
+		--bs-btn-color: var(--bs-body-color);
+		--bs-btn-border-color: var(--bs-secondary);
+		--bs-btn-hover-color: var(--bs-body-color);
+		--bs-btn-hover-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-hover-border-color: var(--bs-secondary);
+		--bs-btn-active-color: var(--bs-body-color);
+		--bs-btn-active-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-active-border-color: var(--bs-secondary);
+	}
+
+	.admin-modal-sidebar,
+	.admin-modal-main {
+		grid-area: 2 / 1;
+		min-height: 0;
+	}
+
+	.admin-modal-sidebar {
+		display: none;
+		min-width: 0;
+		border-right: 0 !important;
+		border-top: var(--bs-border-width) solid var(--bs-border-color);
+
+		&.is-open {
+			display: block;
+
+			// The covered content leaves the tab order and keeps its scroll position.
+			~ .admin-modal-main {
+				visibility: hidden;
+			}
+		}
+
+		.nav-link {
+			flex: none;
+			min-height: 44px;
+		}
+
+		.btn {
+			min-height: 44px;
+		}
+	}
+
+	// The invites table scrolls inside itself instead of pushing the whole section sideways.
+	.admin-modal-main table.table {
+		display: block;
+		overflow-x: auto;
+	}
+
+	.admin-modal-sidebar .btn-outline-danger {
+		--bs-btn-color: var(--bs-danger-text-emphasis);
+	}
 }
 
 // Auto-save toast animations
@@ -175,3 +252,91 @@
 	height: 1.5rem;
 	font-size: 0.75rem;
 } 
+
+// The pet form's photos: a thumbnail card each, with its order and remove buttons.
+.pet-photos-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	padding: 0;
+	margin: 0.75rem 0 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
+		width: 11rem;
+		padding: 0.5rem;
+		border: 1px solid var(--bs-border-color);
+		border-radius: 0.5rem;
+
+		&.is-failed {
+			border-color: var(--bs-danger);
+		}
+	}
+
+	// On a phone the cards share the width, two or more to a row where their buttons still fit.
+	@media (max-width: 575.98px) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+
+		li {
+			width: auto;
+		}
+	}
+
+	img {
+		width: 100%;
+		height: 7.5rem;
+		object-fit: contain;
+		background: var(--bs-tertiary-bg);
+		border-radius: 0.25rem;
+	}
+}
+
+// The two arrows share a row, or stack when the card is too narrow for both.
+.pet-photos-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+
+	.btn {
+		flex: 1 1 44px;
+		min-width: 44px;
+		min-height: 44px;
+		padding-inline: 0.25rem;
+		font-size: 0.875rem;
+
+		// Theme variables, so an enabled button reads clearly in light and dark.
+		--bs-btn-color: var(--bs-body-color);
+		--bs-btn-border-color: var(--bs-secondary);
+		--bs-btn-hover-color: var(--bs-body-color);
+		--bs-btn-hover-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-hover-border-color: var(--bs-secondary);
+		--bs-btn-active-color: var(--bs-body-color);
+		--bs-btn-active-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-active-border-color: var(--bs-secondary);
+		--bs-btn-disabled-color: var(--bs-secondary);
+		--bs-btn-disabled-border-color: var(--bs-border-color);
+
+		&:disabled {
+			border-style: dashed;
+		}
+	}
+
+	.btn[data-action="remove"] {
+		--bs-btn-color: var(--bs-danger-text-emphasis);
+		--bs-btn-border-color: var(--bs-danger);
+		--bs-btn-hover-color: var(--bs-danger-text-emphasis);
+		--bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+		--bs-btn-hover-border-color: var(--bs-danger);
+		--bs-btn-active-color: var(--bs-danger-text-emphasis);
+		--bs-btn-active-bg: var(--bs-danger-bg-subtle);
+		--bs-btn-active-border-color: var(--bs-danger);
+	}
+
+	.is-wide {
+		flex-basis: 100%;
+	}
+}
