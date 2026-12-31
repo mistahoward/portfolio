@@ -234,7 +234,11 @@ export const PetManager = () => {
 		if (failed.length) {
 			const names = failed.map(photo => photo.name).join(", ");
 			setError(`Failed to upload ${names}`);
-			setPhotoMessage(`Failed to upload ${names}. The pet isn't saved yet: try again, or remove it.`);
+			const button = editingPet ? "Update" : "Create";
+			const them = failed.length > 1 ? "them" : "it";
+			setPhotoMessage(
+				`Failed to upload ${names}. The pet isn't saved yet: press ${button} to retry ${them}, or remove ${them}.`
+			);
 			return null;
 		}
 		return done.map(photo => photo.url as string);

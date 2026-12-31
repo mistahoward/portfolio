@@ -199,6 +199,16 @@
 		}
 	}
 
+	// On a phone the cards share the width, two or more to a row where their buttons still fit.
+	@media (max-width: 575.98px) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+
+		li {
+			width: auto;
+		}
+	}
+
 	img {
 		width: 100%;
 		height: 7.5rem;
@@ -220,6 +230,33 @@
 		min-height: 44px;
 		padding-inline: 0.25rem;
 		font-size: 0.875rem;
+
+		// Theme variables, so an enabled button reads clearly in light and dark.
+		--bs-btn-color: var(--bs-body-color);
+		--bs-btn-border-color: var(--bs-secondary);
+		--bs-btn-hover-color: var(--bs-body-color);
+		--bs-btn-hover-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-hover-border-color: var(--bs-secondary);
+		--bs-btn-active-color: var(--bs-body-color);
+		--bs-btn-active-bg: var(--bs-secondary-bg-subtle);
+		--bs-btn-active-border-color: var(--bs-secondary);
+		--bs-btn-disabled-color: var(--bs-secondary);
+		--bs-btn-disabled-border-color: var(--bs-border-color);
+
+		&:disabled {
+			border-style: dashed;
+		}
+	}
+
+	.btn[data-action="remove"] {
+		--bs-btn-color: var(--bs-danger-text-emphasis);
+		--bs-btn-border-color: var(--bs-danger);
+		--bs-btn-hover-color: var(--bs-danger-text-emphasis);
+		--bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+		--bs-btn-hover-border-color: var(--bs-danger);
+		--bs-btn-active-color: var(--bs-danger-text-emphasis);
+		--bs-btn-active-bg: var(--bs-danger-bg-subtle);
+		--bs-btn-active-border-color: var(--bs-danger);
 	}
 
 	.is-wide {
